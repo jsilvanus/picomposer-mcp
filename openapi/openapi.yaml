@@ -1,0 +1,112 @@
+openapi: 3.1.0
+info:
+  title: picomposer-mcp
+  description: MCP server for picomposer generative UI - exposes mouse, broadcast, and last-message contexts as resources and generative UI tools with strict PII redaction.
+  version: 0.1.0
+  contact:
+    name: Pi Ecosystem
+  license:
+    name: MIT
+servers:
+  - url: http://127.0.0.1:3601
+    description: Local development server
+  - url: http://{host}:{port}
+    description: Custom host and port
+    variables:
+      host:
+        default: "127.0.0.1"
+        description: Server hostname
+      port:
+        default: "3601"
+        description: Server port
+paths:
+  /health:
+    get:
+      summary: Health check endpoint
+      description: Returns the health status of the picomposer-mcp service
+      operationId: getHealth
+      tags:
+        - System
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: "ok"
+                  service:
+                    type: string
+                    example: "picomposer-mcp"
+                  piiRedaction:
+                    type: string
+                    example: "enforced"
+                required:
+                  - status
+                  - service
+                  - piiRedaction
+  /mcp:
+    post:
+      summary: MCP protocol endpoint
+      description: Handles Model Context Protocol (MCP) requests over HTTP using Streamable HTTP Server transport. Processes mouse, broadcast, and last-message contexts as resources and exposes generative UI tools with PII redaction.
+      operationId: handleMcpRequest
+      tags:
+        - MCP
+      requestBody:
+        description: MCP request body (JSON-RPC format)
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: JSON-RPC 2.0 request
+              properties:
+                jsonrpc:
+                  type: string
+                  example: "2.0"
+                method:
+                  type: string
+                  description: MCP method name
+                params:
+                  type: object
+                  description: Method parameters
+                id:
+                  oneOf:
+                    - type: string
+                    - type: number
+                  description: Request ID for correlation
+      responses:
+        "200":
+          description: MCP protocol response
+          content:
+            application/json:
+              schema:
+                type: object
+                description: JSON-RPC 2.0 response
+                properties:
+                  jsonrpc:
+                    type: string
+                    example: "2.0"
+                  result:
+                    type: object
+                    description: Response result
+                  error:
+                    type: object
+                    description: Error object if request failed
+                  id:
+                    oneOf:
+                      - type: string
+                      - type: number
+                    description: Request ID matching the request
+        "400":
+          description: Bad request or invalid MCP format
+        "500":
+          description: Internal server error
+tags:
+  - name: System
+    description: System and health endpoints
+  - name: MCP
+    description: Model Context Protocol endpoints
