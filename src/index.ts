@@ -1,3 +1,5 @@
+import { realpathSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { buildMcpApp } from "./app.js";
 
 export * from "./pseudonymize.js";
@@ -14,7 +16,21 @@ async function main(): Promise<void> {
   console.log(`picomposer-mcp listening on http://${host}:${port}/mcp`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+/**
+ * True when this file is the script that was run. Compares real paths, so a symlink
+ * such as ~/.local/bin/<name> -> this file still starts the CLI.
+ */
+function isMainModule(): boolean {
+  const arg = process.argv[1];
+  if (!arg) return false;
+  try {
+    return realpathSync(arg) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (isMainModule()) {
   main().catch((err) => {
     console.error("Fatal error starting picomposer-mcp:", err);
     process.exit(1);
